@@ -76,7 +76,7 @@ def _nearest_neighbor(E, n, deadline):
 
 def _pass_2opt(t, E, n, dl):
     improved = False
-    for i in range(1, n - 2):
+    for i in range(1, n - 1):
         if (i & 127) == 0 and time.perf_counter() > dl:
             break
         a = t[i - 1]
@@ -84,12 +84,15 @@ def _pass_2opt(t, E, n, dl):
         cur = t[i]
         Ecur = E[cur]
         e_cur = Ea[cur]
-        for j in range(i + 1, n - 1):
+        for j in range(i + 1, n):
             c = t[j]
             Ec = E[c]
-            d = t[j + 1]
+            d = t[j + 1] if j + 1 < n else t[0]
             if Ea[c] + Ecur[d] < e_cur + Ec[d]:
-                t[i:j + 1] = t[i:j + 1][::-1]
+                if j + 1 < n:
+                    t[i:j + 1] = t[i:j + 1][::-1]
+                else:
+                    t[i:] = t[i:][::-1]
                 cur = c
                 Ecur = Ec
                 e_cur = Ea[c]
@@ -109,9 +112,9 @@ def _pass_oropt1(t, E, n, dl):
         Eb = E[b]
         base = Ea[c] - Ea[b] - Eb[c]
         moved = False
-        for j in range(i + 1, n - 1):
+        for j in range(i + 1, n):
             p = t[j]
-            q = t[j + 1]
+            q = t[j + 1] if j + 1 < n else t[0]
             Ep = E[p]
             if base + Eb[p] + Eb[q] - Ep[q] < 0:
                 t.pop(i)
@@ -148,9 +151,9 @@ def _pass_oropt2(t, E, n, dl):
         E2 = E[b2]
         base = Ea[c] - Ea[b1] - E2[c]
         moved = False
-        for j in range(i + 2, n - 1):
+        for j in range(i + 2, n):
             p = t[j]
-            q = t[j + 1]
+            q = t[j + 1] if j + 1 < n else t[0]
             Ep = E[p]
             pq = Ep[q]
             if base + Ep[b2] + E1[q] - pq < 0:
@@ -209,9 +212,9 @@ def _pass_oropt3(t, E, n, dl):
         d12 = E1[b2]
         d23 = E2[b3]
         moved = False
-        for j in range(i + 3, n - 1):
+        for j in range(i + 3, n):
             p = t[j]
-            q = t[j + 1]
+            q = t[j + 1] if j + 1 < n else t[0]
             Ep = E[p]
             pq = Ep[q]
             if base + Ep[b1] + E3[q] - pq < 0:
