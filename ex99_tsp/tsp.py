@@ -325,14 +325,24 @@ def _solve_matrix(xs, ys, n, deadline):
     while _pass_2opt(tour, E, n, deadline):
         if time.perf_counter() > deadline:
             return tour
-    # or-opt 1, 2, 3 jusqu'à convergence, 2-opt de nettoyage entre les étages
-    for _pass in (_pass_oropt1, _pass_oropt2, _pass_oropt3):
-        while _pass(tour, E, n, deadline):
+    # or-opt 1/2 alternés jusqu'à convergence conjointe, or-opt 3 en fin de cycle
+    while True:
+        if _pass_oropt1(tour, E, n, deadline):
+            continue
+        if time.perf_counter() > deadline:
+            return tour
+        if _pass_oropt2(tour, E, n, deadline):
+            _pass_2opt(tour, E, n, deadline)
             if time.perf_counter() > deadline:
                 return tour
+            continue
+        if time.perf_counter() > deadline:
+            return tour
+        _pass_oropt3(tour, E, n, deadline)
         _pass_2opt(tour, E, n, deadline)
         if time.perf_counter() > deadline:
             return tour
+        break
     _pass_oropt1(tour, E, n, deadline)
     if time.perf_counter() < deadline:
         _double_bridge(tour, E, n, deadline)
