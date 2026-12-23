@@ -35,17 +35,43 @@ def _build_matrix(xs, ys, n):
     return E
 
 
-def _nearest_neighbor(E, n):
+def _nn_start(E, n, start):
     unvis = set(range(n))
-    unvis.discard(0)
-    tour = [0]
-    row = E[0]
+    unvis.discard(start)
+    tour = [start]
+    row = E[start]
     while unvis:
         best = min(unvis, key=row.__getitem__)
         tour.append(best)
         unvis.remove(best)
         row = E[best]
     return tour
+
+
+def _tour_len(t, E, n):
+    return sum(E[t[i - 1]][t[i]] for i in range(n))
+
+
+def _nearest_neighbor(E, n, deadline):
+    best_tour = None
+    best_L = float("inf")
+    seen = set()
+    big = n >= 1000
+    for k in range(8):
+        s = int(k * n / 8)
+        if s in seen:
+            continue
+        seen.add(s)
+        if big and k and time.perf_counter() > deadline - 11:
+            break
+        tour = _nn_start(E, n, s)
+        L = _tour_len(tour, E, n)
+        if L < best_L:
+            best_L = L
+            best_tour = tour
+    if best_tour is None:
+        best_tour = _nn_start(E, n, 0)
+    return best_tour
 
 
 def _pass_2opt(t, E, n, dl):
@@ -291,7 +317,7 @@ def _solve_matrix(xs, ys, n, deadline):
     E = _build_matrix(xs, ys, n)
     if time.perf_counter() > deadline:
         return list(range(n))
-    tour = _nearest_neighbor(E, n)
+    tour = _nearest_neighbor(E, n, deadline)
     # 2-opt jusqu'à convergence (passe presque stérile → on passe aux or-opt)
     while _pass_2opt(tour, E, n, deadline):
         if time.perf_counter() > deadline:
